@@ -109,6 +109,7 @@ static int cmd_info(char *args) {
     printf("sp: 0x%04x  bp: 0x%04x  si: 0x%04x  di: 0x%04x\n",
            (uint16_t)cpu.sp, (uint16_t)cpu.bp, (uint16_t)cpu.si, (uint16_t)cpu.di);
   } else if (arg && strcmp(arg, "w") == 0) {
+    //list_watchpoints(); 
   }
   return 0;
 }
@@ -145,6 +146,17 @@ static int cmd_x(char *args) {
   return 0;
 }
 static int cmd_watch(char *args) {
+  if (!args) {
+    printf("Need args");
+    return 0;
+  }
+  WP *wp = new_wp(args);
+  if (wp == NULL) {
+    printf ("Failed to set watchpoints\n");
+  }
+  else {
+    printf ("Watchpoint %d set: %s\n", wp->NO, wp->expr);
+  }
   return 0;
 }
 
