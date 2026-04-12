@@ -109,7 +109,7 @@ static int cmd_info(char *args) {
     printf("sp: 0x%04x  bp: 0x%04x  si: 0x%04x  di: 0x%04x\n",
            (uint16_t)cpu.sp, (uint16_t)cpu.bp, (uint16_t)cpu.si, (uint16_t)cpu.di);
   } else if (arg && strcmp(arg, "w") == 0) {
-    //list_watchpoints(); 
+    list_wp(); 
   }
   return 0;
 }
