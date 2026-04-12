@@ -168,7 +168,7 @@ static int find_dominant_operator (int l, int r) {
     else if (tokens[i].type == ')') cnt--;
     else if (cnt == 0) {
       int pri = get_priority(tokens[i].type);
-      if (pri <= min_pri) {
+      if (pri <= min_pri && pri >= 0) {
         min_pri = pri;
 	dominant = i;
       }
