@@ -131,7 +131,7 @@ static bool check_p (int l, int r) { // check token l to r satisfied (), and mak
   }
   if (cnt != 0) return false;
   if (tokens[l].type == '(' && tokens[r].type == ')' ) return check_p(l + 1, r - 1); // ??? make sense?
-  return true;
+  return false;
 }
 
 static int get_priority (int token_type) { // sure for this use "int"
