@@ -130,7 +130,7 @@ static bool check_p (int l, int r) { // check token l to r satisfied (), and mak
     else if (tokens[i].type == ')') {--cnt; if (cnt < 0) return false;}
   }
   if (cnt != 0) return false;
-  if (tokens[l].type == '(' && tokens[r].type == ')' ) return check_p(l + 1, r - 1); // ??? make sense?
+  //if (tokens[l].type == '(' && tokens[r].type == ')' ) return check_p(l + 1, r - 1); // ??? make sense?
   return true;
 }
 
@@ -224,7 +224,7 @@ static uint32_t eval (int l, int r) {
 		default:
 		  panic("Unknown token");
 	}
-  } else if ( check_p (l, r) ) return eval(l + 1, r - 1);
+  } else if ( check_p (l + 1, r - 1) && tokens[l].type == '(' && tokens[r].type == ')' ) return eval(l + 1, r - 1);
   else if (is_unary(tokens[l].type)) {
     uint32_t val = eval(l + 1, r);
     switch (tokens[l].type) {
