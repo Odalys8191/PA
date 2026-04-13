@@ -131,7 +131,7 @@ static bool check_p (int l, int r) { // check token l to r satisfied (), and mak
   }
   if (cnt != 0) return false;
   if (tokens[l].type == '(' && tokens[r].type == ')' ) return check_p(l + 1, r - 1); // ??? make sense?
-  return false;
+  return true;
 }
 
 static int get_priority (int token_type) { // sure for this use "int"
@@ -168,7 +168,7 @@ static int find_dominant_operator (int l, int r) {
     else if (tokens[i].type == ')') cnt--;
     else if (cnt == 0) {
       int pri = get_priority(tokens[i].type);
-      if (pri <= min_pri && pri >= 0) {
+      if (pri < min_pri && pri >= 0) {
         min_pri = pri;
 	dominant = i;
       }

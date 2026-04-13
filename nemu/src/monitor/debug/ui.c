@@ -161,6 +161,15 @@ static int cmd_watch(char *args) {
 }
 
 static int cmd_d(char *args) {
+  if (!args) { printf ("Need args\n"); return 0;}
+  int no = atoi(args);
+  WP *wp = find_wp(no);
+  if (wp == NULL) {
+    printf("Watchpoint %d not found\n", no);
+  } else {
+    free_wp(wp);
+    printf("Watchpoint %d deleted\n", no);
+  }
   return 0;
 }
 
