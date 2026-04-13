@@ -155,7 +155,7 @@ static int cmd_watch(char *args) {
     printf ("Failed to set watchpoints\n");
   }
   else {
-    printf ("Watchpoint %d set: %s\n", wp->NO, wp->expr);
+    printf ("Watchpoint %d set: %s = %d\n", wp->NO, wp->expr, wp->old_value);
   }
   return 0;
 }
