@@ -43,6 +43,7 @@ static int cmd_info(char *args);
 static int cmd_x(char *args);
 static int cmd_watch(char *args);
 static int cmd_d(char *args);
+static int cmd_p(char *args);
 static struct {
   char *name;
   char *description;
@@ -55,7 +56,8 @@ static struct {
   { "info", "print the register/watchpoint state", cmd_info},
   { "x", "scan and output", cmd_x}, 
   { "w", "set watch point", cmd_watch},
-  { "d", "delete watchpoint", cmd_d} 
+  { "d", "delete watchpoint", cmd_d},
+  { "p", "print the value of expression", cmd_p} 
 
   /* TODO: Add more commands */
 
@@ -120,7 +122,7 @@ static int cmd_x(char *args) {
   }
   
   char *n_str = strtok(args, " ");
-  char *addr_str = strtok(NULL, " ");
+  char *addr_str = strtok(NULL, "");
   
   if (!n_str || !addr_str) {
     printf("need args\n");
@@ -128,8 +130,12 @@ static int cmd_x(char *args) {
   }
   
   int n = atoi(n_str);
-  uint32_t addr = strtoul(addr_str, NULL, 16);
+  bool success;
+  uint32_t addr = expr(addr_str, &success); //strtoul(addr_str, NULL, 16);
   
+  if (!success) return printf("Bad expression: %s\n", addr_str), 0;
+  printf ("Memory from 0x%08x:\n", addr);
+
   for (int i = 0; i < n; i++) {
     if (i % 4 == 0) {
       printf("0x%08x:", addr + i * 4);
@@ -143,6 +149,14 @@ static int cmd_x(char *args) {
   if (n % 4 != 0) {
     printf("\n");
   }
+  return 0;
+}
+static int cmd_p (char *args) {
+  if (!args) return printf ("need args\n"), 0;
+  bool success;
+  uint32_t result = expr(args, &success); 
+  if (!success) return printf("Bad expression: %s\n", args), 0;
+  printf ("0x%08x (%u)\n", result, result);
   return 0;
 }
 static int cmd_watch(char *args) {
