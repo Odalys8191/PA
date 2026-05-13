@@ -1,97 +1,140 @@
 #include "cpu/exec.h"
 
+static inline rtlreg_t mask_width(int width) {
+  return rtl_mask_width(width);
+}
+
+static inline rtlreg_t sign_bit(int width) {
+  return 1u << (width * 8 - 1);
+}
+
+static inline void set_CF(bool val) {
+  rtl_li(&t0, val);
+  rtl_set_CF(&t0);
+}
+
+static inline void set_OF(bool val) {
+  rtl_li(&t0, val);
+  rtl_set_OF(&t0);
+}
+
+static inline void update_add_flags(rtlreg_t dest, rtlreg_t src, rtlreg_t result, int width) {
+  rtlreg_t mask = mask_width(width);
+  rtlreg_t sign = sign_bit(width);
+  rtlreg_t d = dest & mask;
+  rtlreg_t s = src & mask;
+  rtlreg_t r = result & mask;
+  
+  set_CF(r < d);
+  set_OF((~(d ^ s) & (d ^ r) & sign) != 0);
+  rtl_update_ZFSF(&r, width);
+}
+
+static inline void update_sub_flags(rtlreg_t dest, rtlreg_t src, rtlreg_t result, int width) {
+  rtlreg_t mask = mask_width(width);
+  rtlreg_t sign = sign_bit(width);
+  rtlreg_t d = dest & mask;
+  rtlreg_t s = src & mask;
+  rtlreg_t r = result & mask;
+
+  set_CF(d < s);
+  set_OF(((d ^ s) & (d ^ r) & sign) != 0);
+  rtl_update_ZFSF(&r, width);
+}
+
 make_EHelper(add) {
-  TODO();
+  rtl_add(&t2, &id_dest->val, &id_src->val);//TODO();
+  operand_write(id_dest, &t2);
+  update_add_flags(id_dest->val, id_src->val, t2, id_dest->width);
 
   print_asm_template2(add);
 }
 
 make_EHelper(sub) {
-  //TODO();
   rtl_sub(&t2, &id_dest->val, &id_src->val);
   operand_write(id_dest, &t2);
+  update_sub_flags(id_dest->val, id_src->val, t2, id_dest->width);
 
-  rtl_update_ZFSF(&t2, id_dest->width);
-
-  rtl_li(&t0, rtl_mask_width(id_dest->width));
-  rtl_and(&t1, &id_dest->val, &t0);
-  rtl_and(&t3, &id_src->val, &t0);
-  rtl_sltu(&t0, &t1, &t3);
-  rtl_set_CF(&t0);
-
-  rtl_xor(&t0, &id_dest->val, &id_src->val);
-  rtl_xor(&t1, &id_dest->val, &t2);
-  rtl_and(&t0, &t0, &t1);
-  rtl_msb(&t0, &t0, id_dest->width);
-  rtl_set_OF(&t0);
   print_asm_template2(sub);
 }
 
 make_EHelper(cmp) {
-  TODO();
+  rtl_sub(&t2, &id_dest->val, &id_src->val);
+  update_sub_flags(id_dest->val, id_src->val, t2, id_dest->width);
 
   print_asm_template2(cmp);
 }
 
 make_EHelper(inc) {
-  TODO();
+  rtl_addi(&t2, &id_dest->val, 1);
+  operand_write(id_dest, &t2);
+
+  rtlreg_t mask = mask_width(id_dest->width);
+  rtlreg_t sign = sign_bit(id_dest->width);
+  rtlreg_t d = id_dest->val & mask;
+  rtlreg_t r = t2 & mask;
+  set_OF((~(d ^ 1) & (d ^ r) & sign) != 0);
+  rtl_update_ZFSF(&r, id_dest->width);
 
   print_asm_template1(inc);
 }
 
 make_EHelper(dec) {
-  TODO();
+  rtl_subi(&t2, &id_dest->val, 1);
+  operand_write(id_dest, &t2);
+
+  rtlreg_t mask = mask_width(id_dest->width);
+  rtlreg_t sign = sign_bit(id_dest->width);
+  rtlreg_t d = id_dest->val & mask;
+  rtlreg_t r = t2 & mask;
+  set_OF(((d ^ 1) & (d ^ r) & sign) != 0);
+  rtl_update_ZFSF(&r, id_dest->width);
 
   print_asm_template1(dec);
 }
 
 make_EHelper(neg) {
-  TODO();
-
+  rtl_sub(&t2, &tzero, &id_dest->val);
+  operand_write(id_dest, &t2);
+  update_sub_flags(0, id_dest->val, t2, id_dest->width);
+  
   print_asm_template1(neg);
 }
 
 make_EHelper(adc) {
-  rtl_add(&t2, &id_dest->val, &id_src->val);
-  rtl_sltu(&t3, &t2, &id_dest->val);
   rtl_get_CF(&t1);
+  rtl_add(&t2, &id_dest->val, &id_src->val);
   rtl_add(&t2, &t2, &t1);
   operand_write(id_dest, &t2);
 
-  rtl_update_ZFSF(&t2, id_dest->width);
-
-  rtl_sltu(&t0, &t2, &id_dest->val);
-  rtl_or(&t0, &t3, &t0);
-  rtl_set_CF(&t0);
-
-  rtl_xor(&t0, &id_dest->val, &id_src->val);
-  rtl_not(&t0);
-  rtl_xor(&t1, &id_dest->val, &t2);
-  rtl_and(&t0, &t0, &t1);
-  rtl_msb(&t0, &t0, id_dest->width);
-  rtl_set_OF(&t0);
+  rtlreg_t mask = mask_width(id_dest->width);
+  rtlreg_t sign = sign_bit(id_dest->width);
+  rtlreg_t d = id_dest->val & mask;
+  rtlreg_t s = id_src->val & mask;
+  rtlreg_t r = t2 & mask;
+  uint64_t sum = (uint64_t)d + s + t1;
+  set_CF(sum > mask);
+  set_OF((~(d ^ s) & (d ^ r) & sign) != 0);
+  rtl_update_ZFSF(&r, id_dest->width);
 
   print_asm_template2(adc);
 }
 
 make_EHelper(sbb) {
-  rtl_sub(&t2, &id_dest->val, &id_src->val);
-  rtl_sltu(&t3, &id_dest->val, &t2);
   rtl_get_CF(&t1);
+  rtl_sub(&t2, &id_dest->val, &id_src->val);
   rtl_sub(&t2, &t2, &t1);
   operand_write(id_dest, &t2);
-
-  rtl_update_ZFSF(&t2, id_dest->width);
-
-  rtl_sltu(&t0, &id_dest->val, &t2);
-  rtl_or(&t0, &t3, &t0);
-  rtl_set_CF(&t0);
-
-  rtl_xor(&t0, &id_dest->val, &id_src->val);
-  rtl_xor(&t1, &id_dest->val, &t2);
-  rtl_and(&t0, &t0, &t1);
-  rtl_msb(&t0, &t0, id_dest->width);
-  rtl_set_OF(&t0);
+  
+  rtlreg_t mask = mask_width(id_dest->width);
+  rtlreg_t sign = sign_bit(id_dest->width);
+  rtlreg_t d = id_dest->val & mask;
+  rtlreg_t s = id_src->val & mask;
+  rtlreg_t r = t2 & mask;
+  uint64_t subtrahend = (uint64_t)s + t1;
+  set_CF((uint64_t)d < subtrahend);
+  set_OF(((d ^ s) & (d ^ r) & sign) != 0);
+  rtl_update_ZFSF(&r, id_dest->width);
 
   print_asm_template2(sbb);
 }
