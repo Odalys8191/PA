@@ -42,6 +42,24 @@ static inline void update_sub_flags(rtlreg_t dest, rtlreg_t src, rtlreg_t result
   rtl_update_ZFSF(&r, width);
 }
 
+static inline bool mul_overflow(rtlreg_t hi, rtlreg_t lo, int width) {
+  if (width == 4) {
+    return hi != 0;
+  }
+  return ((lo >> (width * 8)) & mask_width(width)) != 0;
+}
+
+static inline bool imul_overflow(rtlreg_t hi, rtlreg_t lo, int width) {
+  rtlreg_t mask = mask_width(width);
+  rtlreg_t low = lo & mask;
+  rtlreg_t expected = (low & sign_bit(width)) ? mask : 0;
+
+  if (width == 4) {
+    return hi != expected;
+  }
+  return ((lo >> (width * 8)) & mask) != expected;
+}
+
 make_EHelper(add) {
   rtl_add(&t2, &id_dest->val, &id_src->val);//TODO();
   operand_write(id_dest, &t2);
@@ -165,7 +183,12 @@ make_EHelper(mul) {
 // imul with one operand
 make_EHelper(imul1) {
   rtl_lr(&t0, R_EAX, id_dest->width);
-  rtl_imul(&t0, &t1, &id_dest->val, &t0);
+  rtl_sext(&t0, &t0, id_dest->width);
+  rtl_sext(&t2, &id_dest->val, id_dest->width);
+  rtl_imul(&t0, &t1, &t2, &t0);
+  bool overflow = imul_overflow(t0, t1, id_dest->width);
+  set_CF(overflow);
+  set_OF(overflow);
 
   switch (id_dest->width) {
     case 1:
@@ -193,6 +216,9 @@ make_EHelper(imul2) {
 
   rtl_imul(&t0, &t1, &id_dest->val, &id_src->val);
   operand_write(id_dest, &t1);
+  bool overflow = imul_overflow(t0, t1, id_dest->width);
+  set_CF(overflow);
+  set_OF(overflow);
 
   print_asm_template2(imul);
 }
@@ -205,6 +231,9 @@ make_EHelper(imul3) {
 
   rtl_imul(&t0, &t1, &id_src2->val, &id_src->val);
   operand_write(id_dest, &t1);
+  bool overflow = imul_overflow(t0, t1, id_dest->width);
+  set_CF(overflow);
+  set_OF(overflow);
 
   print_asm_template3(imul);
 }
