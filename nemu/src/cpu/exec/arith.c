@@ -160,22 +160,26 @@ make_EHelper(sbb) {
 make_EHelper(mul) {
   rtl_lr(&t0, R_EAX, id_dest->width);
   rtl_mul(&t0, &t1, &id_dest->val, &t0);
+  rtlreg_t hi = t0, lo = t1;
+  bool overflow = mul_overflow(hi, lo, id_dest->width);
 
   switch (id_dest->width) {
     case 1:
-      rtl_sr_w(R_AX, &t1);
+      rtl_sr_w(R_AX, &lo);
       break;
     case 2:
-      rtl_sr_w(R_AX, &t1);
-      rtl_shri(&t1, &t1, 16);
-      rtl_sr_w(R_DX, &t1);
+      rtl_sr_w(R_AX, &lo);
+      rtl_shri(&lo, &lo, 16);
+      rtl_sr_w(R_DX, &lo);
       break;
     case 4:
-      rtl_sr_l(R_EDX, &t0);
-      rtl_sr_l(R_EAX, &t1);
+      rtl_sr_l(R_EDX, &hi);
+      rtl_sr_l(R_EAX, &lo);
       break;
     default: assert(0);
   }
+  set_CF(overflow);
+  set_OF(overflow);
 
   print_asm_template1(mul);
 }
@@ -186,25 +190,26 @@ make_EHelper(imul1) {
   rtl_sext(&t0, &t0, id_dest->width);
   rtl_sext(&t2, &id_dest->val, id_dest->width);
   rtl_imul(&t0, &t1, &t2, &t0);
-  bool overflow = imul_overflow(t0, t1, id_dest->width);
-  set_CF(overflow);
-  set_OF(overflow);
+  rtlreg_t hi = t0, lo = t1;
+  bool overflow = imul_overflow(hi, lo, id_dest->width);
 
   switch (id_dest->width) {
     case 1:
-      rtl_sr_w(R_AX, &t1);
+      rtl_sr_w(R_AX, &lo);
       break;
     case 2:
-      rtl_sr_w(R_AX, &t1);
-      rtl_shri(&t1, &t1, 16);
-      rtl_sr_w(R_DX, &t1);
+      rtl_sr_w(R_AX, &lo);
+      rtl_shri(&lo, &lo, 16);
+      rtl_sr_w(R_DX, &lo);
       break;
     case 4:
-      rtl_sr_l(R_EDX, &t0);
-      rtl_sr_l(R_EAX, &t1);
+      rtl_sr_l(R_EDX, &hi);
+      rtl_sr_l(R_EAX, &lo);
       break;
     default: assert(0);
   }
+  set_CF(overflow);
+  set_OF(overflow);
 
   print_asm_template1(imul);
 }
