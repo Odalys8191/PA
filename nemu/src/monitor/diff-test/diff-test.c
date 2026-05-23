@@ -32,6 +32,8 @@ void diff_test_skip_nemu() { is_skip_nemu = true; }
     regs.esi = cpu.esi; \
     regs.edi = cpu.edi; \
     regs.eip = cpu.eip; \
+	regs.cs = cpu.cs; \
+	regs.eflags = cpu.eflags; \
   } while (0)
 
 static uint8_t mbr[] = {

@@ -80,6 +80,7 @@ typedef struct {
     };
   };
   vaddr_t eip;
+  uint32_t cs;
   union {
     uint32_t eflags;
 	struct {
@@ -94,6 +95,10 @@ typedef struct {
       uint32_t reserved4 : 20;
     };
   };
+  struct {
+    uint16_t limit;
+	uint32_t base;
+  } idtr;
 } CPU_state;
 
 extern CPU_state cpu;
